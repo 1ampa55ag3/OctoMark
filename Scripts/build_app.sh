@@ -174,4 +174,17 @@ else
 fi
 
 codesign --verify --deep --strict --verbose=2 "$DIST_APP"
+
+if [ -n "${NOTARY_PROFILE:-}" ] && [ -n "$SIGN_ID" ]; then
+  echo "==> [5/5] Submitting to Apple Notarization (profile: ${NOTARY_PROFILE}) & stapling..."
+  NOTARY_ZIP="$BUILD_TMP/${APP_NAME}_notary.zip"
+  rm -f "$NOTARY_ZIP"
+  ditto -c -k --sequesterRsrc --keepParent "$DIST_APP" "$NOTARY_ZIP"
+  xcrun notarytool submit "$NOTARY_ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+  rm -f "$NOTARY_ZIP"
+  xcrun stapler staple "$DIST_APP"
+  xcrun stapler validate "$DIST_APP"
+  spctl -a -vvv -t exec "$DIST_APP"
+fi
+
 echo "DONE -> $DIST_APP ($(du -sh "$DIST_APP" | awk '{print $1}'))"

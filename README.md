@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/1ampa55ag3/OctoMark/releases/latest"><strong>⬇️ 下载最新已签名 macOS 安装包（DMG / ZIP）</strong></a>
+  <a href="https://github.com/1ampa55ag3/OctoMark/releases/latest"><strong>⬇️ 下载最新已公证 macOS 安装包（Apple Notarized · DMG / ZIP）</strong></a>
 </p>
 
 ---
