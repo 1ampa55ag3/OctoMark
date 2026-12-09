@@ -99,26 +99,24 @@ func (a *State) buildPreviewTopBar() {
 				s.TextColor(textPrimary),
 				s.MaxLines(1),
 			)
-			ui.Text(func() string {
-				if errMsg := a.previewErr.Get(); errMsg != "" {
-					return errMsg
-				}
-				meta := a.docMeta.Get()
-				if meta == "" {
-					return "拖入 PDF 或点击右侧按钮导入 · 本地离线处理"
-				}
-				return meta
-			}).Style(
-				s.FontSize(11.5),
-				s.FontFeatures("tnum"),
-				s.TextColor(func() s.Color {
-					if a.previewErr.Get() != "" {
-						return dangerRed
+			ui.Show(func() bool { return a.previewErr.Get() != "" || a.docMeta.Get() != "" }, func() {
+				ui.Text(func() string {
+					if errMsg := a.previewErr.Get(); errMsg != "" {
+						return errMsg
 					}
-					return textSecondary
-				}),
-				s.MaxLines(1),
-			)
+					return a.docMeta.Get()
+				}).Style(
+					s.FontSize(11.5),
+					s.FontFeatures("tnum"),
+					s.TextColor(func() s.Color {
+						if a.previewErr.Get() != "" {
+							return dangerRed
+						}
+						return textSecondary
+					}),
+					s.MaxLines(1),
+				)
+			})
 		})
 
 		ui.ButtonBase().OnClick(a.OpenPDFDialog).Style(
@@ -165,49 +163,26 @@ func (a *State) buildEmptyWelcomeStage() {
 			})
 		}
 
-		ui.Text("拖入 PDF 文档开始分发加密").Style(
-			s.FontSize(17),
+		ui.Text("拖入 PDF 文件").Style(
+			s.FontSize(16),
 			s.FontWeight(s.Semibold),
 			s.TextColor(textPrimary),
 		)
 
-		ui.Text("纯本地离线渲染 · 像素级防去除水印烧录 · AES-256 权限锁与一键批量台账").Style(
-			s.FontSize(12.5),
-			s.TextColor(textSecondary),
-		)
-
 		ui.ButtonBase().OnClick(a.OpenPDFDialog).Style(
-			s.MarginTop(6),
-			s.Padding(9, 22),
+			s.MarginTop(4),
+			s.Padding(9, 24),
 			s.Radius(10),
 			s.Background(goCyanDeep),
 			s.Hover(s.Background(goCyan)),
 			s.Cursor(s.CursorPointer),
 		).Children(func() {
-			ui.Text("选择 PDF 文件").Style(
+			ui.Text("选择文件").Style(
 				s.FontSize(13.5),
 				s.FontWeight(s.Semibold),
 				s.TextColor(s.RGB(255, 255, 255)),
 			)
 		})
-
-		ui.Row().Style(s.MarginTop(14), s.Gap(10)).Children(func() {
-			a.featurePill("跨平台 Liquid Glass")
-			a.featurePill("零 cgo 内置 PDFium")
-			a.featurePill("AES-256 一人一密")
-		})
-	})
-}
-
-func (a *State) featurePill(label string) {
-	ui.Box().Style(
-		s.Padding(5, 11),
-		s.Radius(999),
-		s.Background(s.LightDark(s.RGBA(255, 255, 255, 0.72), s.RGBA(255, 255, 255, 0.06))),
-		s.BorderWidth(1),
-		s.BorderColor(subtleBorder),
-	).Children(func() {
-		ui.Text(label).Style(s.FontSize(11.5), s.TextColor(textSecondary))
 	})
 }
 

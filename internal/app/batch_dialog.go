@@ -28,23 +28,17 @@ func (a *State) buildBatchDialog() {
 			// 弹窗顶部栏
 			ui.Row().Style(
 				s.Width(s.Fill),
-				s.Height(52),
+				s.Height(48),
 				s.Padding(0, 20),
 				s.Align(s.Center),
 				s.Background(topBarBG),
 				s.BorderWidth(0, 0, 1, 0),
 				s.BorderColor(subtleBorder),
 			).Children(func() {
-				ui.Column().Style(s.Gap(2)).Children(func() {
-					ui.Text("批量分发工作台").Style(s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(textPrimary))
-					ui.Text("智能解析微信接龙、Excel 多列与逗号混排，支持追踪编号、一人一密与分发台账").Style(
-						s.FontSize(11.5),
-						s.TextColor(textSecondary),
-					)
-				})
+				ui.Text("批量分发").Style(s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(textPrimary))
 				ui.Spacer()
 				ui.ButtonBase().OnClick(func() { a.batchDialogOpen.Set(false) }).Style(
-					s.Padding(5, 12),
+					s.Padding(5, 14),
 					s.Radius(8),
 					s.Background(goCyanDeep),
 					s.Hover(s.Background(goCyan)),
@@ -65,14 +59,14 @@ func (a *State) buildBatchDialog() {
 				s.Width(s.Fill),
 				s.Padding(12, 20),
 				s.Align(s.Center),
-				s.Gap(18),
+				s.Gap(20),
 				s.Background(topBarBG),
 				s.BorderWidth(1, 0, 0, 0),
 				s.BorderColor(subtleBorder),
 			).Children(func() {
-				ui.Checkbox(a.includeTrackingCode, "附带追踪编号 (#001…)").Style(s.FontSize(12), s.TextColor(textPrimary))
-				ui.Checkbox(a.generateAuditCSV, "生成分发台账 (CSV)").Style(s.FontSize(12), s.TextColor(textPrimary))
-				ui.Checkbox(a.perRecipientPassword, "一人一密 (独立密码)").Style(s.FontSize(12), s.TextColor(textPrimary))
+				ui.Checkbox(a.includeTrackingCode, "附带追踪编号").Style(s.FontSize(12), s.TextColor(textPrimary))
+				ui.Checkbox(a.generateAuditCSV, "生成分发台账").Style(s.FontSize(12), s.TextColor(textPrimary))
+				ui.Checkbox(a.perRecipientPassword, "一人一密").Style(s.FontSize(12), s.TextColor(textPrimary))
 			})
 			ui.Watch(a.includeTrackingCode.Get, func(_, _ bool) { a.SchedulePreview(false) })
 		})
@@ -88,10 +82,10 @@ func (a *State) buildBatchLeftColumn() {
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(subtleBorder),
 	).Children(func() {
-		ui.Text("智能导入名单").Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(textPrimary))
+		ui.Text("导入名单").Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(textPrimary))
 
 		ui.TextArea(a.pasteInput).
-			Placeholder("每行一位，或直接粘贴：\n1. 张三\n2. 市场部\t李四\n王五、赵六，陈七").
+			Placeholder("每行一位，或粘贴逗号/制表符分隔名单").
 			Style(
 				s.Width(s.Fill),
 				s.Height(150),
@@ -128,19 +122,19 @@ func (a *State) buildBatchLeftColumn() {
 
 		a.sidebarDivider()
 
-		// 本地常用名单组
-		ui.Text("本地常用名单组").Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(textPrimary))
+		// 常用名单组
+		ui.Text("常用名单组").Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(textPrimary))
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 			ui.TextInput(a.newGroupTitle).
-				Placeholder("输入新名单组名称").
+				Placeholder("名单组名称").
 				Style(s.Grow(1), s.FontSize(12))
-			a.subtleBtn("存为常用", a.SaveCurrentAsPresetGroup)
+			a.subtleBtn("保存", a.SaveCurrentAsPresetGroup)
 		})
 
 		ui.ScrollView().KeepScrollbars(false).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 				ui.Show(func() bool { return len(a.presetGroups.Get()) == 0 }, func() {
-					ui.Text("暂无已保存名单组（纯离线保存于本机配置目录）").Style(
+					ui.Text("暂无常用名单组").Style(
 						s.FontSize(11.5),
 						s.TextColor(textSecondary),
 					)
@@ -213,7 +207,7 @@ func (a *State) buildBatchRightColumn() {
 						s.Align(s.Center),
 						s.Justify(s.Center),
 					).Children(func() {
-						ui.Text("在左侧粘贴名单或导入 TXT/CSV 文件即可自动识别").Style(
+						ui.Text("暂无接收对象").Style(
 							s.FontSize(12),
 							s.TextColor(textSecondary),
 						)

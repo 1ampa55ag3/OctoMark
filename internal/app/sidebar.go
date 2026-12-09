@@ -98,18 +98,6 @@ func (a *State) buildBrandHeader() {
 			s.FontWeight(s.Semibold),
 			s.TextColor(textPrimary),
 		)
-		ui.Spacer()
-		ui.Box().Style(
-			s.Padding(2, 7),
-			s.Radius(10),
-			s.Background(goCyanSoft),
-		).Children(func() {
-			ui.Text("Go · 跨平台").Style(
-				s.FontSize(10.5),
-				s.FontWeight(s.Medium),
-				s.TextColor(goCyanDeep),
-			)
-		})
 	})
 }
 
@@ -208,33 +196,34 @@ func (a *State) buildBatchSummaryCard() {
 						}
 					}
 					if len(all) == 0 {
-						return "尚未导入接收名单"
+						return "未添加接收对象"
 					}
-					return fmt.Sprintf("已启用 %d / %d 位接收对象", en, len(all))
+					return fmt.Sprintf("已启用 %d / %d 位", en, len(all))
 				}).Style(s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(textPrimary))
 
-				ui.Text(func() string {
-					tags := ""
-					if a.includeTrackingCode.Get() {
-						tags += "#编号"
-					}
-					if a.perRecipientPassword.Get() {
-						if tags != "" {
-							tags += " · "
+				ui.Show(func() bool {
+					return a.includeTrackingCode.Get() || a.perRecipientPassword.Get() || a.generateAuditCSV.Get()
+				}, func() {
+					ui.Text(func() string {
+						tags := ""
+						if a.includeTrackingCode.Get() {
+							tags += "追踪编号"
 						}
-						tags += "一人一密"
-					}
-					if a.generateAuditCSV.Get() {
-						if tags != "" {
-							tags += " · "
+						if a.perRecipientPassword.Get() {
+							if tags != "" {
+								tags += " · "
+							}
+							tags += "一人一密"
 						}
-						tags += "Excel台账"
-					}
-					if tags == "" {
-						return "支持 Excel / 微信接龙智能导入"
-					}
-					return tags
-				}).Style(s.FontSize(11), s.TextColor(textSecondary))
+						if a.generateAuditCSV.Get() {
+							if tags != "" {
+								tags += " · "
+							}
+							tags += "台账"
+						}
+						return tags
+					}).Style(s.FontSize(11), s.TextColor(textSecondary))
+				})
 			})
 			ui.Spacer()
 			ui.ButtonBase().OnClick(func() {
@@ -518,13 +507,13 @@ func (a *State) buildSectionSecurity() {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 		a.sectionHeading("安全与输出", nil)
 
-		a.switchRow("防去除像素烧录", a.flattenAntiRemoval)
-		a.switchRow("AES-256 权限锁", a.lockPermissions)
+		a.switchRow("防去除烧录", a.flattenAntiRemoval)
+		a.switchRow("权限加密锁", a.lockPermissions)
 
 		ui.Collapsible("高级选项", a.advancedOpen, func() {
 			ui.Column().Style(s.Width(s.Fill), s.Padding(6, 0, 2, 0), s.Gap(10)).Children(func() {
 				ui.Show(a.lockPermissions.Get, func() {
-					ui.Checkbox(a.allowsPrinting, "允许打印文档").Style(s.FontSize(12.5), s.TextColor(textPrimary))
+					ui.Checkbox(a.allowsPrinting, "允许打印").Style(s.FontSize(12.5), s.TextColor(textPrimary))
 				})
 
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
@@ -536,16 +525,16 @@ func (a *State) buildSectionSecurity() {
 				ui.Show(func() bool {
 					return a.mode.Get() == int(pdfengine.ModeBatch) && a.perRecipientPassword.Get()
 				}, func() {
-					ui.Text("已开启「一人一密」，系统将为每位对象自动生成独立 6 位打开密码并写入分发台账。").Style(
+					ui.Text("已开启一人一密，打开密码写入台账").Style(
 						s.FontSize(11.5),
 						s.TextColor(textSecondary),
 					)
 				}, func() {
 					ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
-						ui.Text("阅读打开密码（可选）").Style(s.FontSize(12), s.TextColor(textSecondary))
+						ui.Text("打开密码").Style(s.FontSize(12), s.TextColor(textSecondary))
 						ui.TextInput(a.openPassword).
 							Password(true).
-							Placeholder("留空则双击免密直看").
+							Placeholder("留空免密打开").
 							Style(s.Width(s.Fill), s.FontSize(12.5))
 					})
 				})
