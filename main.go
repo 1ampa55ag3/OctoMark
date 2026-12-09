@@ -60,11 +60,11 @@ func main() {
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:                "OctoMarkGo",
 			Width:                1200,
-			Height:               790,
+			Height:               810,
 			MinWidth:             960,
-			MinHeight:            640,
+			MinHeight:            660,
 			TitleBarStyle:        mygo.TitleBarHiddenInset,
-			TrafficLightPosition: &mygo.Point{X: 26, Y: 29},
+			TrafficLightPosition: &mygo.Point{X: 26, Y: 22},
 			TitleBarHeight:       46,
 			Content:              ui.View(state.View),
 		})

@@ -125,20 +125,22 @@ func (a *State) buildFloatingTopBar() {
 	}
 	ui.Row().DragWindow().Style(
 		s.Position(s.Absolute),
-		s.Top(12),
 		s.Left(0),
 		s.Dynamic(func() s.Attr {
+			topInset := float32(12)
 			rightInset := float32(14)
+			barH := float32(50)
 			if tb != nil {
 				b := tb.Get()
 				if b.Right > 0 {
-					// Windows / Linux 隐藏标题栏时，避让右上角最小化/最大化/关闭按钮区域
-					rightInset = b.Right + 12
+					// Windows / Linux：三键在右上角（高度 TitleBarHeight=46），顶栏与三键水平齐平并留足右距
+					topInset = 8
+					barH = 46
+					rightInset = b.Right + 10
 				}
 			}
-			return s.Right(rightInset)
+			return s.Of(s.Top(topInset), s.Right(rightInset), s.Height(barH))
 		}),
-		s.Height(50),
 		s.Padding(0, 14, 0, 18),
 		s.Radius(14),
 		s.Align(s.Center),

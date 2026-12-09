@@ -105,44 +105,51 @@ func (a *State) buildBrandHeader() {
 	if a.uiCtx != nil {
 		tb = a.uiCtx.TitleBar()
 	}
-	ui.Row().DragWindow().Style(
+
+	ui.Column().DragWindow().Style(
 		s.Width(s.Fill),
-		s.Height(50),
-		s.Dynamic(func() s.Attr {
-			leftPad := float32(16)
-			if tb != nil {
-				b := tb.Get()
-				if b.Left > 0 {
-					// macOS 隐藏标题栏时，为左上角红黄绿窗口按钮让出舒适安全间距
-					needed := b.Left - sidebarInset + 10
-					if needed > leftPad {
-						leftPad = needed
-					}
-				}
-			}
-			return s.Padding(0, 16, 0, leftPad)
-		}),
-		s.Align(s.Center),
-		s.Gap(10),
 		s.BorderWidth(0, 0, 1, 0),
 		s.BorderColor(subtleBorder),
 	).Children(func() {
-		if bmp := AppIconBitmap(); bmp != nil {
-			ui.Box().Style(
-				s.Width(28),
-				s.Height(28),
-				s.Radius(7),
-				s.Overflow(s.Clip),
-				s.Shadow(iconShadow),
-			).Children(func() {
-				ui.Image(bmp).Fit(ui.Cover).Style(s.Width(28), s.Height(28))
-			})
-		}
-		ui.Text("OctoMarkGo").Style(
-			s.FontSize(15),
-			s.FontWeight(s.Semibold),
-			s.TextColor(textPrimary),
-		)
+		// macOS：窗口红黄绿三键位于左上角，独立保留清爽呼吸区（与 Swift 原生 NavigationSplitView 一致，绝不与图标挤同一行）
+		// Windows / Linux：三键位于右上角，此处自动收起为 0，侧栏顶部不留多余空白
+		ui.Show(func() bool {
+			return tb != nil && tb.Get().Left > 0
+		}, func() {
+			ui.Box().DragWindow().Style(
+				s.Width(s.Fill),
+				s.Height(32),
+			)
+		})
+
+		ui.Row().DragWindow().Style(
+			s.Width(s.Fill),
+			s.Dynamic(func() s.Attr {
+				if tb != nil && tb.Get().Left > 0 {
+					return s.Padding(2, 16, 12, 16)
+				}
+				return s.Padding(11, 16, 11, 16)
+			}),
+			s.Align(s.Center),
+			s.Gap(10),
+		).Children(func() {
+			if bmp := AppIconBitmap(); bmp != nil {
+				ui.Box().Style(
+					s.Width(28),
+					s.Height(28),
+					s.Radius(7),
+					s.Overflow(s.Clip),
+					s.Shadow(iconShadow),
+				).Children(func() {
+					ui.Image(bmp).Fit(ui.Cover).Style(s.Width(28), s.Height(28))
+				})
+			}
+			ui.Text("OctoMarkGo").Style(
+				s.FontSize(15),
+				s.FontWeight(s.Semibold),
+				s.TextColor(textPrimary),
+			)
+		})
 	})
 }
 
