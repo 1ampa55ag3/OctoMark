@@ -9,6 +9,10 @@
   Pure Swift 6.2 &amp; SwiftUI (macOS 26+ Liquid Glass) · 零第三方依赖 · 100% 本地处理
 </p>
 
+<p align="center">
+  <a href="https://github.com/1ampa55ag3/OctoMark/releases/latest"><strong>⬇️ 下载最新已签名 macOS 安装包（DMG / ZIP）</strong></a>
+</p>
+
 ---
 
 ## 核心特性
