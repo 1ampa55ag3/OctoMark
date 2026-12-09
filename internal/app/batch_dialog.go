@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/egoist/mygo/plugins/glass"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -17,12 +18,15 @@ func (a *State) buildBatchDialog() {
 			s.Height(550),
 			s.Padding(0),
 			s.Gap(0),
-			s.Radius(14),
-			s.Background(sidebarBG),
+			s.Radius(16),
 			s.BorderWidth(1),
-			s.BorderColor(strongBorder),
+			s.BorderColor(glassRim),
+			s.Shadow(glassPanelShadow),
 			s.Overflow(s.Clip),
-		)
+		).Material(glass.Glass{
+			Style:   glass.Regular,
+			Clarity: 0.14,
+		})
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			// 弹窗顶部栏
@@ -40,11 +44,11 @@ func (a *State) buildBatchDialog() {
 				ui.ButtonBase().OnClick(func() { a.batchDialogOpen.Set(false) }).Style(
 					s.Padding(5, 14),
 					s.Radius(8),
-					s.Background(goCyanDeep),
-					s.Hover(s.Background(goCyan)),
+					s.Background(accentPrimary),
+					s.Hover(s.Background(accentHover)),
 					s.Cursor(s.CursorPointer),
 				).Children(func() {
-					ui.Text("完成").Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(s.RGB(255, 255, 255)))
+					ui.Text("完成").Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(accentText))
 				})
 			})
 
@@ -105,11 +109,11 @@ func (a *State) buildBatchLeftColumn() {
 				s.Radius(7),
 				s.Align(s.Center),
 				s.Justify(s.Center),
-				s.Background(goCyanDeep),
-				s.Hover(s.Background(goCyan)),
+				s.Background(accentPrimary),
+				s.Hover(s.Background(accentHover)),
 				s.Cursor(s.CursorPointer),
 			).Children(func() {
-				ui.Text("解析并加入").Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.RGB(255, 255, 255)))
+				ui.Text("解析并加入").Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(accentText))
 			})
 
 			a.subtleBtn("粘贴板", a.PasteRecipientsFromClipboard)
@@ -117,7 +121,7 @@ func (a *State) buildBatchLeftColumn() {
 		})
 
 		ui.Show(func() bool { return a.batchNotice.Get() != "" }, func() {
-			ui.Text(a.batchNotice.Get).Style(s.FontSize(11.5), s.TextColor(goCyanDeep))
+			ui.Text(a.batchNotice.Get).Style(s.FontSize(11.5), s.TextColor(textPrimary))
 		})
 
 		a.sidebarDivider()
@@ -262,7 +266,7 @@ func (a *State) subtleBtn(label string, fn func()) {
 		s.Background(cardBG),
 		s.BorderWidth(1),
 		s.BorderColor(strongBorder),
-		s.Hover(s.Background(goCyanSoft)),
+		s.Hover(s.Background(accentSoftHov)),
 		s.Cursor(s.CursorPointer),
 	).Children(func() {
 		ui.Text(label).Style(s.FontSize(12), s.TextColor(textPrimary))
@@ -274,6 +278,6 @@ func (a *State) tinyLinkBtn(label string, fn func()) {
 		s.Padding(2, 4),
 		s.Cursor(s.CursorPointer),
 	).Children(func() {
-		ui.Text(label).Style(s.FontSize(11.5), s.TextColor(goCyanDeep))
+		ui.Text(label).Style(s.FontSize(11.5), s.TextColor(textPrimary))
 	})
 }

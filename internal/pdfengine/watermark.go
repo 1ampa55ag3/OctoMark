@@ -4,102 +4,12 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"os"
-	"path/filepath"
-	"runtime"
-	"sync"
 
 	xdraw "golang.org/x/image/draw"
 	"golang.org/x/image/font"
-	"golang.org/x/image/font/basicfont"
-	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/f64"
 	"golang.org/x/image/math/fixed"
 )
-
-var (
-	fontOnce   sync.Once
-	parsedFont *opentype.Font
-)
-
-// loadCJKFont 跨平台自动加载系统内置中文无衬线黑体（纯 Go 零 cgo，支持 TTF / OTF / TTC）。
-func loadCJKFont() *opentype.Font {
-	fontOnce.Do(func() {
-		var candidates []string
-		home, _ := os.UserHomeDir()
-		switch runtime.GOOS {
-		case "darwin":
-			if home != "" {
-				candidates = append(candidates,
-					filepath.Join(home, "Library/Fonts/MiSans-Medium.ttf"),
-					filepath.Join(home, "Library/Fonts/MiSans-Regular.ttf"),
-					filepath.Join(home, "Library/Fonts/SourceHanSansCN-Medium.otf"),
-				)
-			}
-			candidates = append(candidates,
-				"/System/Library/Fonts/STHeiti Medium.ttc",
-				"/System/Library/Fonts/Hiragino Sans GB.ttc",
-				"/System/Library/Fonts/PingFang.ttc",
-				"/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
-			)
-		case "windows":
-			winFonts := filepath.Join(os.Getenv("WINDIR"), "Fonts")
-			if winFonts == "Fonts" {
-				winFonts = `C:\Windows\Fonts`
-			}
-			candidates = append(candidates,
-				filepath.Join(winFonts, "msyh.ttc"),
-				filepath.Join(winFonts, "msyhbd.ttc"),
-				filepath.Join(winFonts, "simhei.ttf"),
-				filepath.Join(winFonts, "simsun.ttc"),
-			)
-		default: // linux / 信创
-			candidates = append(candidates,
-				"/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc",
-				"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-				"/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
-				"/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-				"/usr/share/fonts/wqy-zenhei/wqy-zenhei.ttc",
-				"/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-				"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-			)
-		}
-
-		for _, path := range candidates {
-			data, err := os.ReadFile(path)
-			if err != nil || len(data) < 64 {
-				continue
-			}
-			if f, err := opentype.Parse(data); err == nil {
-				parsedFont = f
-				return
-			}
-			if col, err := opentype.ParseCollection(data); err == nil && col.NumFonts() > 0 {
-				if f, err := col.Font(0); err == nil {
-					parsedFont = f
-					return
-				}
-			}
-		}
-	})
-	return parsedFont
-}
-
-func makeFontFace(ptSize float64) font.Face {
-	f := loadCJKFont()
-	if f == nil {
-		return basicfont.Face7x13
-	}
-	face, err := opentype.NewFace(f, &opentype.FaceOptions{
-		Size:    ptSize,
-		DPI:     72,
-		Hinting: font.HintingFull,
-	})
-	if err != nil {
-		return basicfont.Face7x13
-	}
-	return face
-}
 
 func resolveWatermarkColors(cfg WatermarkConfig) (mainC color.NRGBA, shadowC color.NRGBA, hasShadow bool) {
 	op := math.Round(cfg.Opacity*100) / 100
@@ -132,11 +42,11 @@ func resolveWatermarkColors(cfg WatermarkConfig) (mainC color.NRGBA, shadowC col
 }
 
 // RenderWatermarkTile 预渲染单组水平水印块（再经抗锯齿仿射旋转砖墙平铺，单页合成极快）。
-func renderWatermarkTile(lines []string, pxFontSize float64, mainC, shadowC color.NRGBA, hasShadow bool) *image.RGBA {
-	primaryFace := makeFontFace(pxFontSize)
+func renderWatermarkTile(fontName string, lines []string, pxFontSize float64, mainC, shadowC color.NRGBA, hasShadow bool) *image.RGBA {
+	primaryFace := makeFontFaceFor(fontName, pxFontSize)
 	defer primaryFace.Close()
 	subSize := math.Max(pxFontSize*0.72, 9)
-	secondaryFace := makeFontFace(subSize)
+	secondaryFace := makeFontFaceFor(fontName, subSize)
 	defer secondaryFace.Close()
 
 	type lineMetric struct {
@@ -234,7 +144,7 @@ func ApplyWatermark(base *image.RGBA, logicalW, logicalH float64, cfg WatermarkC
 	pxFontSize := math.Max(math.Min(math.Round(cfg.FontSize), 96), 10) * scale
 
 	mainC, shadowC, hasShadow := resolveWatermarkColors(cfg)
-	tile := renderWatermarkTile(lines, pxFontSize, mainC, shadowC, hasShadow)
+	tile := renderWatermarkTile(cfg.FontName, lines, pxFontSize, mainC, shadowC, hasShadow)
 	tb := tile.Bounds()
 	tw, th := float64(tb.Dx()), float64(tb.Dy())
 

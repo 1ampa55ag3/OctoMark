@@ -60,6 +60,8 @@ type State struct {
 
 	colorChoice  *ui.Signal[string]
 	customColor  *ui.Signal[s.Color]
+	fontName     *ui.Signal[string]
+	fontOptions  []string
 	opacity      *ui.Signal[float64] // 0.04 .. 0.45
 	fontSize     *ui.Signal[float64] // 14 .. 48
 	angleDegrees *ui.Signal[float64] // -45 .. 45
@@ -71,6 +73,11 @@ type State struct {
 	allowsPrinting     *ui.Signal[bool]
 	quality            *ui.Signal[int] // 0 轻量, 1 超清, 2 极清
 	openPassword       *ui.Signal[string]
+
+	// 分发历史记录
+	historyDialogOpen *ui.Signal[bool]
+	history           *ui.Signal[[]pdfengine.HistoryEntry]
+	historyQuery      *ui.Signal[string]
 
 	// 批量分发工作台
 	batchDialogOpen   *ui.Signal[bool]
@@ -128,6 +135,8 @@ func NewState() *State {
 
 		colorChoice:  ui.NewSignal(string(def.ColorChoice)),
 		customColor:  ui.NewSignal(s.RGB(def.CustomColor.R, def.CustomColor.G, def.CustomColor.B)),
+		fontName:     ui.NewSignal(def.FontName),
+		fontOptions:  pdfengine.AvailableFontLabels(),
 		opacity:      ui.NewSignal(def.Opacity),
 		fontSize:     ui.NewSignal(def.FontSize),
 		angleDegrees: ui.NewSignal(def.AngleDegrees),
@@ -139,6 +148,10 @@ func NewState() *State {
 		allowsPrinting:     ui.NewSignal(def.AllowsPrinting),
 		quality:            ui.NewSignal(int(def.Quality)),
 		openPassword:       ui.NewSignal(def.OpenPassword),
+
+		historyDialogOpen: ui.NewSignal(false),
+		history:           ui.NewSignalFunc(pdfengine.LoadHistory(), nil),
+		historyQuery:      ui.NewSignal(""),
 
 		batchDialogOpen:   ui.NewSignal(false),
 		recipients:        ui.NewSignalFunc([]pdfengine.BatchRecipient{}, nil),
@@ -188,6 +201,7 @@ func (a *State) ConfigSnapshot() pdfengine.WatermarkConfig {
 		PerRecipientPassword: a.perRecipientPassword.Peek(),
 		ColorChoice:          pdfengine.ColorChoice(a.colorChoice.Peek()),
 		CustomColor:          color.RGBA{R: cc.R, G: cc.G, B: cc.B, A: 255},
+		FontName:             a.fontName.Peek(),
 		Opacity:              a.opacity.Peek(),
 		FontSize:             a.fontSize.Peek(),
 		AngleDegrees:         a.angleDegrees.Peek(),
@@ -257,6 +271,7 @@ func (a *State) ResetStyle() {
 	def := pdfengine.DefaultConfig()
 	a.colorChoice.Set(string(def.ColorChoice))
 	a.customColor.Set(s.RGB(def.CustomColor.R, def.CustomColor.G, def.CustomColor.B))
+	a.fontName.Set(def.FontName)
 	a.opacity.Set(def.Opacity)
 	a.fontSize.Set(def.FontSize)
 	a.angleDegrees.Set(def.AngleDegrees)
@@ -789,6 +804,7 @@ func (a *State) runSingleExport(src, dest string, cfg pdfengine.WatermarkConfig)
 		if len(res.OutputPaths) > 0 {
 			a.exportReveal.Set(res.OutputPaths[0])
 		}
+		a.recordHistory(src, pdfengine.ModeSingle, nil, cfg, res)
 	})
 }
 
@@ -836,6 +852,7 @@ func (a *State) runBatchExport(src, dir string, recipients []string, cfg pdfengi
 		} else if len(res.OutputPaths) > 0 {
 			a.exportReveal.Set(res.OutputPaths[0])
 		}
+		a.recordHistory(src, pdfengine.ModeBatch, recipients, cfg, res)
 	})
 }
 
@@ -849,14 +866,151 @@ func (a *State) CancelExport() {
 }
 
 func (a *State) RevealExported() {
-	p := a.exportReveal.Peek()
+	a.RevealPath(a.exportReveal.Peek())
+}
+
+func (a *State) RevealPath(p string) {
 	if p != "" {
 		mygo.Shell.ShowItemInFolder(p)
 	}
 }
 
+func (a *State) recordHistory(src string, mode pdfengine.DistributionMode, recipients []string, cfg pdfengine.WatermarkConfig, res pdfengine.ExportResult) {
+	// 出于隐私考虑，历史快照不保存明文打开密码
+	safeCfg := cfg
+	safeCfg.OpenPassword = ""
+
+	sampleRecip := ""
+	sampleCode := ""
+	if mode == pdfengine.ModeBatch && len(recipients) > 0 {
+		sampleRecip = recipients[0]
+		if cfg.IncludeTrackingCode {
+			sampleCode = "#001"
+		}
+	}
+	preview := strings.Join(cfg.ResolvedLines(sampleRecip, sampleCode), " · ")
+
+	entry := pdfengine.HistoryEntry{
+		ID:                   newID(),
+		Timestamp:            time.Now(),
+		SourceName:           filepath.Base(src),
+		SourcePath:           src,
+		Mode:                 mode,
+		Recipients:           recipients,
+		WatermarkPreview:     preview,
+		OutputPaths:          res.OutputPaths,
+		AuditCSV:             res.AuditCSV,
+		TotalBytes:           res.TotalBytes,
+		ElapsedMs:            res.Elapsed.Milliseconds(),
+		PerRecipientPassword: mode == pdfengine.ModeBatch && cfg.PerRecipientPassword,
+		Config:               safeCfg,
+	}
+	cur := a.history.Peek()
+	next := append([]pdfengine.HistoryEntry{entry}, cur...)
+	a.history.Set(next)
+	pdfengine.SaveHistory(next)
+}
+
+func (a *State) ApplyHistoryEntry(entry pdfengine.HistoryEntry) {
+	cfg := entry.Config
+	a.mode.Set(int(entry.Mode))
+	a.primaryText.Set(cfg.PrimaryText)
+	a.includeDate.Set(cfg.IncludeDate)
+	a.includeSecondary.Set(cfg.IncludeSecondary)
+	a.secondaryText.Set(cfg.SecondaryText)
+	a.includeTrackingCode.Set(cfg.IncludeTrackingCode)
+	a.generateAuditCSV.Set(cfg.GenerateAuditCSV)
+	a.perRecipientPassword.Set(cfg.PerRecipientPassword)
+
+	if cfg.ColorChoice != "" {
+		a.colorChoice.Set(string(cfg.ColorChoice))
+	}
+	if cfg.CustomColor.A > 0 {
+		a.customColor.Set(s.RGB(cfg.CustomColor.R, cfg.CustomColor.G, cfg.CustomColor.B))
+	}
+	if cfg.FontName != "" {
+		a.fontName.Set(cfg.FontName)
+	} else {
+		a.fontName.Set(pdfengine.FontAutoLabel)
+	}
+	if cfg.Opacity >= 0.04 && cfg.Opacity <= 0.45 {
+		a.opacity.Set(cfg.Opacity)
+	}
+	if cfg.FontSize >= 14 && cfg.FontSize <= 48 {
+		a.fontSize.Set(cfg.FontSize)
+	}
+	if cfg.AngleDegrees >= -45 && cfg.AngleDegrees <= 45 {
+		a.angleDegrees.Set(cfg.AngleDegrees)
+	}
+	a.density.Set(int(cfg.Density))
+	a.flattenAntiRemoval.Set(cfg.FlattenAntiRemoval)
+	a.quality.Set(int(cfg.Quality))
+	a.lockPermissions.Set(cfg.LockPermissions)
+	a.allowsPrinting.Set(cfg.AllowsPrinting)
+
+	if entry.Mode == pdfengine.ModeBatch && len(entry.Recipients) > 0 {
+		list := make([]pdfengine.BatchRecipient, 0, len(entry.Recipients))
+		for _, n := range entry.Recipients {
+			list = append(list, pdfengine.BatchRecipient{
+				ID:      newID(),
+				Name:    n,
+				Enabled: true,
+			})
+		}
+		a.recipients.Set(list)
+		a.previewRecipIndex.Set(0)
+	}
+	a.historyDialogOpen.Set(false)
+	a.SchedulePreview(false)
+}
+
+func (a *State) DeleteHistoryEntry(id string) {
+	cur := a.history.Peek()
+	next := make([]pdfengine.HistoryEntry, 0, len(cur))
+	for _, h := range cur {
+		if h.ID != id {
+			next = append(next, h)
+		}
+	}
+	a.history.Set(next)
+	pdfengine.SaveHistory(next)
+}
+
+func (a *State) ClearHistory() {
+	a.history.Set([]pdfengine.HistoryEntry{})
+	pdfengine.SaveHistory(nil)
+}
+
 func (a *State) OpenBatchDialogForQA() {
 	a.batchDialogOpen.Set(true)
+}
+
+func (a *State) OpenHistoryDialogForQA() {
+	if len(a.history.Peek()) == 0 {
+		a.history.Set([]pdfengine.HistoryEntry{
+			{
+				ID:                   "qa-1",
+				Timestamp:            time.Now().Add(-15 * time.Minute),
+				SourceName:           "2026年度技术白皮书.pdf",
+				Mode:                 pdfengine.ModeBatch,
+				Recipients:           []string{"研发部 张三", "产品部 李四", "市场部 王五"},
+				WatermarkPreview:     "仅供 研发部 张三 内部专阅 · #001 · 2026.12.09",
+				TotalBytes:           14_800_000,
+				PerRecipientPassword: true,
+				Config:               pdfengine.DefaultConfig(),
+			},
+			{
+				ID:               "qa-2",
+				Timestamp:        time.Now().Add(-3 * time.Hour),
+				SourceName:       "季度架构评审报告.pdf",
+				Mode:             pdfengine.ModeSingle,
+				WatermarkPreview: "内部资料 严禁外传 · 2026.12.09",
+				TotalBytes:       5_420_000,
+				Config:           pdfengine.DefaultConfig(),
+			},
+		})
+	}
+	a.historyDialogOpen.Set(true)
 }
 
 func newID() string {

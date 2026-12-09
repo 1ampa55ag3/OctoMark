@@ -14,13 +14,12 @@ func primaryMod() ui.Modifiers {
 	return ui.Ctrl
 }
 
-// View 构建 OctoMarkGo 顶层双栏原生桌面界面（左控制栏 + 右沉浸预览舞台 + 独立批量弹窗）。
+// View 构建 OctoMarkGo 顶层 Liquid Glass 原生界面（柔和冷灰底景 + 悬浮玻璃侧栏 + 悬浮玻璃顶栏 + 悬浮控制岛）。
 func (a *State) View() {
 	if ctx := ui.Current(); ctx != nil {
 		a.uiCtx = ctx
 	}
 
-	// 全局键盘快捷键：翻页与缩放（macOS 用 Cmd，Windows/Linux 用 Ctrl）
 	mod := primaryMod()
 	ui.Shortcut(0, ui.KeyLeft, a.PrevPage)
 	ui.Shortcut(0, ui.KeyRight, a.NextPage)
@@ -30,25 +29,31 @@ func (a *State) View() {
 	ui.Shortcut(mod, ui.KeyO, a.OpenPDFDialog)
 	ui.Shortcut(mod, ui.KeyE, a.TriggerExport)
 
-	theme := ui.LightTheme().WithAccent(goCyanDeep)
+	theme := ui.LightTheme().WithAccent(s.RGB(44, 49, 58))
 	if ctx := ui.Current(); ctx != nil && ctx.Theme().Dark {
-		theme = ui.DarkTheme().WithAccent(goCyan)
+		theme = ui.DarkTheme().WithAccent(s.RGB(218, 224, 234))
 	}
 
 	ui.Themed(theme).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
-		s.Background(stageBG),
 	).Children(func() {
-		ui.Row().Style(
+		ui.ZStack().Style(
 			s.Width(s.Fill),
 			s.Height(s.Fill),
-			s.Background(stageBG),
+			s.Overflow(s.Clip),
 		).Children(func() {
-			a.buildSidebar()
-			a.buildPreviewPane()
+			// Layer 0: 低饱和银灰冷光层次底景（为上方所有 Liquid Glass 提供真实折射景深）
+			a.buildStageBackdrop()
+
+			// Layer 1: 右侧沉浸预览舞台 + 悬浮玻璃顶栏 + 悬浮玻璃底岛
+			a.buildPreviewStage()
+
+			// Layer 2: 左侧悬浮 Liquid Glass 控制面板
+			a.buildFloatingGlassSidebar()
 		})
 
 		a.buildBatchDialog()
+		a.buildHistoryDialog()
 	})
 }

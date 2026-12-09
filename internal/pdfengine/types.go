@@ -78,6 +78,7 @@ type WatermarkConfig struct {
 
 	ColorChoice  ColorChoice
 	CustomColor  color.RGBA
+	FontName     string
 	Opacity      float64 // 0.04 .. 0.45
 	FontSize     float64 // 14 .. 48 pt
 	AngleDegrees float64 // -45 .. 45
@@ -101,6 +102,7 @@ func DefaultConfig() WatermarkConfig {
 		PerRecipientPassword: false,
 		ColorChoice:         ColorAdaptive,
 		CustomColor:         color.RGBA{R: 28, G: 79, B: 163, A: 255},
+		FontName:            FontAutoLabel,
 		Opacity:             0.14,
 		FontSize:            24,
 		AngleDegrees:        20,

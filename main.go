@@ -60,9 +60,9 @@ func main() {
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:     "OctoMarkGo",
 			Width:     1200,
-			Height:    760,
+			Height:    790,
 			MinWidth:  960,
-			MinHeight: 620,
+			MinHeight: 640,
 			Content:   ui.View(state.View),
 		})
 		state.AttachWindow(win)
@@ -89,9 +89,11 @@ func runQAUI(outPNG, pdfPath, mode string) {
 	}
 	if mode == "dialog" {
 		state.OpenBatchDialogForQA()
+	} else if mode == "history" {
+		state.OpenHistoryDialogForQA()
 	}
 
-	img := ui.Render(state.View, 1200, 760, 2.0)
+	img := ui.Render(state.View, 1200, 790, 2.0)
 	if err := os.MkdirAll(filepath.Dir(outPNG), 0o755); err != nil {
 		log.Fatalf("创建目录失败: %v", err)
 	}
