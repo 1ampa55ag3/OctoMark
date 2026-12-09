@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/1ampa55ag3/OctoMark/releases/latest"><strong>⬇️ 下载最新已公证 macOS 安装包（Apple Notarized · DMG / ZIP）</strong></a>
+  <a href="https://github.com/1ampa55ag3/OctoMark/releases/tag/v1.6.0"><strong>⬇️ 下载 macOS 原生旗舰版 v1.6.0（Apple 公证 · DMG / ZIP）</strong></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://github.com/1ampa55ag3/OctoMark/releases/tag/go-v1.0.0"><strong>🌐 下载跨平台 OctoMarkGo（Windows / macOS / Linux）</strong></a>
 </p>
 
 ---
@@ -24,8 +26,10 @@
   - **常用名单组**：支持将常用接收名单保存到本地，下次分发一键载入；
   - **追踪编号（`#001`…）**：自动将独立编号嵌入水印与文件名，支持局部截图溯源；
   - **一人一密 + Excel 分发台账**：可选为每位接收对象生成独立 6 位防混淆打开密码，并自动导出 UTF-8 BOM `分发台账.csv`（Excel 双击直开不乱码，内置防公式注入转义）。
-- **零闪烁 GPU 实时预览**：PDF 底页采用 LRU 缓存，水印层由 SwiftUI `Canvas` 复用同源 `CoreText` 引擎硬件加速实时叠加，拖动透明度/字号/角度、切换颜色或预览对象 120fps 零闪烁响应。
+- **零闪烁 GPU 实时预览与动态字体选择**：PDF 底页采用 LRU 缓存，水印层由 SwiftUI `Canvas` 复用同源 `CoreText` 引擎硬件加速实时叠加；自动探测本机已安装的常用中文字体（苹方、MiSans、华文黑体/宋体/楷体/仿宋/圆体等），拖动参数或切换字体 120fps 零闪烁响应。
+- **本地离线分发历史**：自动保存最近 100 次分发记录（不存明文打开密码），顶栏「历史」面板支持搜索查账、在访达高亮定位 PDF 与台账、以及一键复用历史水印配置与名单。
 - **macOS 26+ 原生 Liquid Glass 体验**：原生 `NavigationSplitView` 悬浮玻璃侧栏、底部液态玻璃翻页与缩放浮岛、5 枚预设色点（含深浅自适应）+ 原生系统取色器。
+- **跨平台版本**：需要 Windows / Linux 支持请查看 [`OctoMarkGo` 分支](https://github.com/1ampa55ag3/OctoMark/tree/OctoMarkGo)（基于 MyGo 原生 GPU UI + 跨平台 Liquid Glass + WASM PDFium + AES-256）。
 - **生产级健壮性保护**：原子写盘防中断坏档、永不覆盖原文件、源文档密码锁与损坏检测、单页像素面积上限防 OOM、文件名非法字符与路径穿越清洗。
 
 ---
