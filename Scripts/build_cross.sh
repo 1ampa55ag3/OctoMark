@@ -83,13 +83,14 @@ build_macos() {
 </plist>
 EOF
 
+  local ent_file="${ROOT_DIR}/Resources/entitlements.plist"
   if [[ "${SKIP_SIGN:-0}" != "1" ]] && [[ -n "${SIGN_ID}" ]] && security find-identity -v -p codesigning 2>/dev/null | grep -Fq "${SIGN_ID}"; then
-    echo "==> Signing OctoMarkGo.app with ${SIGN_ID}..."
-    codesign --force --deep --options runtime --timestamp --sign "${SIGN_ID}" "${app_dir}"
+    echo "==> Signing OctoMarkGo.app with ${SIGN_ID} (Hardened Runtime + wazero JIT entitlements)..."
+    codesign --force --deep --options runtime --timestamp --entitlements "${ent_file}" --sign "${SIGN_ID}" "${app_dir}"
     codesign --verify --deep --strict "${app_dir}"
   else
     echo "==> Applying ad-hoc local signature to OctoMarkGo.app..."
-    codesign --force --deep --sign - "${app_dir}"
+    codesign --force --deep --entitlements "${ent_file}" --sign - "${app_dir}"
   fi
 
   echo "    Built: ${app_dir} ($(du -sh "${app_dir}" | awk '{print $1}'))"
