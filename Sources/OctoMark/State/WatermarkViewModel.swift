@@ -26,6 +26,11 @@ final class WatermarkViewModel {
     var batchPreviewIndex: Int = 0
     var isBatchSheetPresented: Bool = false
 
+    // MARK: - 字体目录与本地分发历史
+    let availableFonts: [WatermarkFontOption] = WatermarkFontCatalog.availableOptions
+    var history: [DistributionHistoryEntry] = DistributionHistoryStore.load()
+    var isHistorySheetPresented: Bool = false
+
     // MARK: - 零闪烁底页缓存
     var basePageImage: NSImage?
     var previewZoom: CGFloat = 1.0
@@ -270,10 +275,80 @@ final class WatermarkViewModel {
     func resetAppearance() {
         withAnimation(DesignTokens.snappySpring) {
             config.colorChoice = .adaptive
+            config.fontName = WatermarkFontCatalog.autoID
             config.opacity = 0.14
             config.angleDegrees = 20
             config.fontSize = 24
             config.density = .medium
+        }
+    }
+
+    // MARK: - 分发历史记录维护
+    func recordHistory(
+        sourceURL: URL,
+        mode: DistributionMode,
+        recipients: [String],
+        config: WatermarkConfig,
+        result: ExportResult
+    ) {
+        var safeConfig = config
+        safeConfig.openPassword = ""
+
+        let sampleRecipient = mode == .batch ? recipients.first : nil
+        let sampleCode = (mode == .batch && config.includeTrackingCode) ? "#001" : nil
+        let preview = config.resolvedLines(recipient: sampleRecipient, trackingCode: sampleCode)
+            .joined(separator: " · ")
+
+        let entry = DistributionHistoryEntry(
+            sourceName: sourceURL.lastPathComponent,
+            sourcePath: sourceURL.path,
+            mode: mode,
+            recipients: recipients,
+            watermarkPreview: preview,
+            outputPaths: result.outputURLs.map(\.path),
+            auditCSVPath: result.auditCSVURL?.path,
+            totalBytes: result.totalBytes,
+            perRecipientPassword: mode == .batch && config.perRecipientPassword,
+            config: safeConfig
+        )
+        history.insert(entry, at: 0)
+        DistributionHistoryStore.save(history)
+    }
+
+    func applyHistoryEntry(_ entry: DistributionHistoryEntry) {
+        withAnimation(DesignTokens.snappySpring) {
+            distributionMode = entry.mode
+            config = entry.config
+            if entry.mode == .batch && !entry.recipients.isEmpty {
+                recipients = entry.recipients.map { BatchRecipient(name: $0, isEnabled: true) }
+                batchPreviewIndex = 0
+            }
+            isHistorySheetPresented = false
+        }
+    }
+
+    func deleteHistoryEntry(_ entry: DistributionHistoryEntry) {
+        history.removeAll { $0.id == entry.id }
+        DistributionHistoryStore.save(history)
+    }
+
+    func clearHistory() {
+        history.removeAll()
+        DistributionHistoryStore.save(history)
+    }
+
+    func revealHistoryEntry(_ entry: DistributionHistoryEntry) {
+        var urls: [URL] = []
+        if let csv = entry.auditCSVPath, FileManager.default.fileExists(atPath: csv) {
+            urls.append(URL(fileURLWithPath: csv))
+        }
+        for path in entry.outputPaths where FileManager.default.fileExists(atPath: path) {
+            urls.append(URL(fileURLWithPath: path))
+        }
+        if !urls.isEmpty {
+            NSWorkspace.shared.activateFileViewerSelecting(urls)
+        } else if let first = entry.primaryRevealURL {
+            NSWorkspace.shared.activateFileViewerSelecting([first.deletingLastPathComponent()])
         }
     }
 
@@ -435,6 +510,13 @@ final class WatermarkViewModel {
                         self?.lastResult = result
                         self?.exportSuccessPulse += 1
                     }
+                    self?.recordHistory(
+                        sourceURL: sourceURL,
+                        mode: .single,
+                        recipients: [],
+                        config: snapshotConfig,
+                        result: result
+                    )
                 }
             } catch ExportError.cancelled {
                 await MainActor.run {
@@ -490,6 +572,13 @@ final class WatermarkViewModel {
                         self?.lastResult = result
                         self?.exportSuccessPulse += 1
                     }
+                    self?.recordHistory(
+                        sourceURL: sourceURL,
+                        mode: .batch,
+                        recipients: recipients,
+                        config: snapshotConfig,
+                        result: result
+                    )
                 }
             } catch ExportError.cancelled {
                 await MainActor.run {

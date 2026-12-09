@@ -15,6 +15,17 @@ struct ContentView: View {
                 .navigationTitle(viewModel.documentWindowTitle)
                 .navigationSubtitle(viewModel.documentWindowSubtitle)
                 .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            viewModel.isHistorySheetPresented = true
+                        } label: {
+                            Label(
+                                viewModel.history.isEmpty ? "历史" : "历史 (\(viewModel.history.count))",
+                                systemImage: "clock.arrow.circlepath"
+                            )
+                        }
+                        .help("查看本地分发历史")
+                    }
                     if viewModel.sourceURL != nil {
                         ToolbarItem(placement: .primaryAction) {
                             Button("更换 PDF", systemImage: "folder", action: viewModel.openDocumentPicker)
@@ -22,6 +33,9 @@ struct ContentView: View {
                                 .disabled(viewModel.isExporting)
                         }
                     }
+                }
+                .sheet(isPresented: $viewModel.isHistorySheetPresented) {
+                    HistorySheet(viewModel: viewModel)
                 }
         }
         .navigationSplitViewStyle(.balanced)

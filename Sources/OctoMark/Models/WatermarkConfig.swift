@@ -1,7 +1,7 @@
 import Foundation
 
 /// 不可变值类型配置，跨并发任务安全传递。
-struct WatermarkConfig: Sendable, Equatable {
+struct WatermarkConfig: Sendable, Equatable, Codable {
     // MARK: - 水印内容与附加字段（Checkbox 驱动）
     var primaryText: String = "内部资料 严禁外传"
     var includeDateField: Bool = false
@@ -16,6 +16,7 @@ struct WatermarkConfig: Sendable, Equatable {
     // MARK: - 颜色与视觉样式
     var colorChoice: WatermarkColorChoice = .adaptive
     var customColor: WatermarkRGBA = .navyBlue
+    var fontName: String = WatermarkFontCatalog.autoID
     var opacity: Double = 0.14
     var angleDegrees: Double = 20.0
     var fontSize: Double = 24.0

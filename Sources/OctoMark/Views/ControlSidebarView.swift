@@ -223,6 +223,20 @@ struct ControlSidebarView: View {
                 }
             }
 
+            HStack(alignment: .center) {
+                Text("字体")
+                    .font(DesignTokens.Typography.body)
+                Spacer()
+                Picker("字体", selection: $viewModel.config.fontName) {
+                    ForEach(viewModel.availableFonts) { opt in
+                        Text(opt.label).tag(opt.id)
+                    }
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+            }
+
             smoothSliderRow(
                 title: "透明度",
                 valueText: "\(Int((viewModel.config.opacity * 100).rounded()))%",

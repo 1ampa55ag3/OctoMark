@@ -91,8 +91,8 @@ enum WatermarkRenderer {
         guard !lines.isEmpty else { return }
 
         let baseFontSize = CGFloat(max(min(config.fontSize.rounded(), 96), 10))
-        let primaryFont = resolveFont(size: baseFontSize)
-        let secondaryFont = resolveFont(size: max(baseFontSize * 0.72, 9))
+        let primaryFont = resolveFont(size: baseFontSize, preferredName: config.fontName)
+        let secondaryFont = resolveFont(size: max(baseFontSize * 0.72, 9), preferredName: config.fontName)
 
         let alpha = CGFloat(min(max((config.opacity * 100).rounded() / 100.0, 0.03), 0.65))
         let (primaryColor, shadowColor) = resolveColors(for: config, alpha: alpha)
@@ -230,7 +230,14 @@ enum WatermarkRenderer {
         return CTLineCreateWithAttributedString(attrStr)
     }
 
-    private static func resolveFont(size: CGFloat) -> CTFont {
+    private static func resolveFont(size: CGFloat, preferredName: String = "") -> CTFont {
+        let trimmed = preferredName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            let desc = CTFontDescriptorCreateWithNameAndSize(trimmed as CFString, size)
+            if let matched = CTFontDescriptorCreateMatchingFontDescriptor(desc, nil) {
+                return CTFontCreateWithFontDescriptor(matched, size, nil)
+            }
+        }
         let candidates = ["MiSans-Medium", "PingFangSC-Medium", "HiraginoSansGB-W6", "STHeitiSC-Medium"]
         for name in candidates {
             let desc = CTFontDescriptorCreateWithNameAndSize(name as CFString, size)

@@ -1,9 +1,10 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import SwiftUI
 
 /// Sendable RGBA 颜色值，跨主线程预览与后台渲染线程安全传递。
-struct WatermarkRGBA: Sendable, Equatable {
+struct WatermarkRGBA: Sendable, Equatable, Codable {
     var red: Double
     var green: Double
     var blue: Double
@@ -23,7 +24,7 @@ struct WatermarkRGBA: Sendable, Equatable {
 }
 
 /// 直观的水印颜色模式：深浅自适应、4 款常用色点与自定义取色。
-enum WatermarkColorChoice: String, CaseIterable, Identifiable, Sendable {
+enum WatermarkColorChoice: String, CaseIterable, Identifiable, Sendable, Codable {
     case adaptive
     case white
     case gray
@@ -59,7 +60,7 @@ enum WatermarkColorChoice: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// 像素级防去除烧录清晰度档位（内置单页总像素上限，杜绝超大 PDF OOM）。
-enum RenderQualityPreset: String, CaseIterable, Identifiable, Sendable {
+enum RenderQualityPreset: String, CaseIterable, Identifiable, Sendable, Codable {
     case balanced
     case high
     case ultra
@@ -102,7 +103,7 @@ enum RenderQualityPreset: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// 分发模式。
-enum DistributionMode: String, CaseIterable, Identifiable, Sendable {
+enum DistributionMode: String, CaseIterable, Identifiable, Sendable, Codable {
     case single
     case batch
 
@@ -117,7 +118,7 @@ enum DistributionMode: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// 水印排布疏密档位。
-enum WatermarkDensity: String, CaseIterable, Identifiable, Sendable {
+enum WatermarkDensity: String, CaseIterable, Identifiable, Sendable, Codable {
     case sparse
     case medium
     case dense
