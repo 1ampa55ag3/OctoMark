@@ -1,0 +1,9 @@
+.build/
+dist/
+.swiftpm/
+*.app/
+*.xcodeproj/
+*.xcworkspace/
+*.cstemp
+.DS_Store
+Thumbs.db
