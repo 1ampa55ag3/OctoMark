@@ -119,11 +119,25 @@ func (a *State) buildPreviewStage() {
 }
 
 func (a *State) buildFloatingTopBar() {
-	ui.Row().Style(
+	var tb ui.Reader[ui.TitleBar]
+	if a.uiCtx != nil {
+		tb = a.uiCtx.TitleBar()
+	}
+	ui.Row().DragWindow().Style(
 		s.Position(s.Absolute),
 		s.Top(12),
 		s.Left(0),
-		s.Right(14),
+		s.Dynamic(func() s.Attr {
+			rightInset := float32(14)
+			if tb != nil {
+				b := tb.Get()
+				if b.Right > 0 {
+					// Windows / Linux 隐藏标题栏时，避让右上角最小化/最大化/关闭按钮区域
+					rightInset = b.Right + 12
+				}
+			}
+			return s.Right(rightInset)
+		}),
 		s.Height(50),
 		s.Padding(0, 14, 0, 18),
 		s.Radius(14),

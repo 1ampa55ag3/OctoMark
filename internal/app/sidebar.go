@@ -101,10 +101,27 @@ func (a *State) buildFloatingGlassSidebar() {
 }
 
 func (a *State) buildBrandHeader() {
-	ui.Row().Style(
+	var tb ui.Reader[ui.TitleBar]
+	if a.uiCtx != nil {
+		tb = a.uiCtx.TitleBar()
+	}
+	ui.Row().DragWindow().Style(
 		s.Width(s.Fill),
 		s.Height(50),
-		s.Padding(0, 16),
+		s.Dynamic(func() s.Attr {
+			leftPad := float32(16)
+			if tb != nil {
+				b := tb.Get()
+				if b.Left > 0 {
+					// macOS 隐藏标题栏时，为左上角红黄绿窗口按钮让出舒适安全间距
+					needed := b.Left - sidebarInset + 10
+					if needed > leftPad {
+						leftPad = needed
+					}
+				}
+			}
+			return s.Padding(0, 16, 0, leftPad)
+		}),
 		s.Align(s.Center),
 		s.Gap(10),
 		s.BorderWidth(0, 0, 1, 0),

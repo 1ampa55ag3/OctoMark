@@ -58,12 +58,15 @@ func main() {
 
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:     "OctoMarkGo",
-			Width:     1200,
-			Height:    790,
-			MinWidth:  960,
-			MinHeight: 640,
-			Content:   ui.View(state.View),
+			Title:                "OctoMarkGo",
+			Width:                1200,
+			Height:               790,
+			MinWidth:             960,
+			MinHeight:            640,
+			TitleBarStyle:        mygo.TitleBarHiddenInset,
+			TrafficLightPosition: &mygo.Point{X: 26, Y: 29},
+			TitleBarHeight:       46,
+			Content:              ui.View(state.View),
 		})
 		state.AttachWindow(win)
 		if initialPDF != "" {

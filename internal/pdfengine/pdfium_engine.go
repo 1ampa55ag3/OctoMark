@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"io"
 	"math"
 	"os"
 	"strings"
@@ -53,10 +54,15 @@ func (e *Engine) ensureReady() (pdfium.Pdfium, error) {
 	if e.inst != nil {
 		return e.inst, nil
 	}
+	// 显式使用 io.Discard 替代默认 os.Stdout/os.Stderr：
+	// 在 Windows GUI (-H=windowsgui) 子系统下进程无控制台句柄，
+	// 传 os.Stdout 会触发 wazero GetFileType /dev/stdout: The handle is invalid 报错。
 	pool, err := webassembly.Init(webassembly.Config{
 		MinIdle:  1,
 		MaxIdle:  1,
 		MaxTotal: 1,
+		Stdout:   io.Discard,
+		Stderr:   io.Discard,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("初始化内置 PDFium WASM 引擎失败: %w", err)
