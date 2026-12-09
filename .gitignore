@@ -1,9 +1,14 @@
-.build/
+# Build artifacts
 dist/
-.swiftpm/
+.build/
 *.app/
-*.xcodeproj/
-*.xcworkspace/
-*.cstemp
+*.dmg
+*.exe
+*.zip
+*.icns
+OctoMarkGo
+
+# Local scratch & OS files
 .DS_Store
 Thumbs.db
+Resources/go_icon_candidates/
